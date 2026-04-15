@@ -1,42 +1,43 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
     <title>KIN COFFEE - 주문하기</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
         body { font-family: "Malgun Gothic", sans-serif; padding: 20px; max-width: 400px; margin: 0 auto; background: #f5f5f5; }
         .header { text-align: center; margin-bottom: 20px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-        .header h2 { margin: 0; color: #1a237e; font-size: 28px; letter-spacing: 1px; font-weight: 900; }
+        .header h2 { margin: 0; color: #1a237e; font-size: 28px; font-weight: 900; }
+        .date-display { color: #666; font-size: 14px; margin-top: 5px; }
         .input-card { background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd; margin-bottom: 15px; }
         .input-group { margin-bottom: 15px; }
         .input-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; }
-        .input-group input { width: 90%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; display: block; }
+        .input-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; box-sizing: border-box; }
         .menu-category { color: #1a237e; border-bottom: 2px solid #1a237e; padding-bottom: 5px; margin-top: 25px; margin-bottom: 10px; font-size: 18px; font-weight: bold; }
         .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
-        .qty-control { display: flex; align-items: center; gap: 8px; background: #f8f9fa; padding: 4px; border-radius: 20px; border: 1px solid #ddd; }
-        .btn-qty { width: 28px; height: 28px; border: none; background: white; border-radius: 50%; font-weight: bold; color: #1a237e; cursor: pointer; }
+        .qty-control { display: flex; align-items: center; gap: 10px; background: #f8f9fa; padding: 5px 10px; border-radius: 20px; border: 1px solid #ddd; }
+        .btn-qty { width: 30px; height: 30px; border: none; background: white; border-radius: 50%; font-weight: bold; color: #1a237e; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
         .total-area { text-align: right; font-size: 18px; font-weight: bold; margin-top: 20px; border-top: 2px solid #333; padding-top: 15px; }
         .total-price { color: #d63384; font-size: 24px; }
-        .btn-order { padding: 15px; background-color: #1a237e; color: white; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-size: 18px; font-weight: bold; }
+        .btn-order { padding: 18px; background-color: #1a237e; color: white; border: none; border-radius: 10px; cursor: pointer; width: 100%; font-size: 20px; font-weight: bold; margin-top: 20px; box-shadow: 0 4px 6px rgba(26,35,126,0.2); }
         #my-status-area { display: none; }
-        .status-card { background: white; padding: 30px 20px; border-radius: 15px; text-align: center; border: 2px solid #1a237e; }
-        .status-badge { display: inline-block; padding: 6px 15px; border-radius: 20px; background: #eee; font-weight: bold; margin-bottom: 15px; }
-        .order-number { font-size: 40px; font-weight: bold; color: #333; }
-        .time-info { color: #d63384; font-size: 22px; font-weight: bold; margin-top: 15px; background: #fff0f6; padding: 10px; border-radius: 8px; }
+        .status-card { background: white; padding: 40px 20px; border-radius: 15px; text-align: center; border: 2px solid #1a237e; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .status-badge { display: inline-block; padding: 8px 20px; border-radius: 25px; background: #eee; font-weight: bold; margin-bottom: 20px; font-size: 18px; }
+        .order-number { font-size: 50px; font-weight: bold; color: #333; margin: 10px 0; }
+        .time-info { color: #d63384; font-size: 22px; font-weight: bold; margin-top: 20px; background: #fff0f6; padding: 15px; border-radius: 10px; border: 1px solid #ffdeeb; }
     </style>
 </head>
 <body>
     <div class="header">
         <h2>KIN COFFEE</h2>
-        <div id="today-date"></div>
+        <div id="today-date" class="date-display"></div>
     </div>
     
     <div id="order-form-area">
         <div class="input-card">
-            <div class="input-group"><label>이름</label><input type="text" id="user-name" placeholder="주문자 성함"></div>
+            <div class="input-group"><label>이름</label><input type="text" id="user-name" placeholder="성함을 입력하세요"></div>
             <div class="input-group"><label>휴대폰 번호</label><input type="tel" id="user-phone" placeholder="010-0000-0000"></div>
-            <div class="input-group"><label>요청사항</label><input type="text" id="user-request" placeholder="예: 얼음 적게"></div>
+            <div class="input-group"><label>요청사항</label><input type="text" id="user-request" placeholder="예: 얼음 많이, 덜 달게 등"></div>
         </div>
 
         <div class="input-card">
@@ -55,13 +56,13 @@
     </div>
 
     <div id="my-status-area">
-        <div class="status-card">
+        <div class="status-card" id="status-card">
             <div class="status-badge" id="status-badge">접수 대기 중</div>
-            <div>내 대기번호</div>
+            <div style="font-size: 16px; color: #666;">내 대기번호</div>
             <div class="order-number" id="my-order-num">--</div>
             <div id="estimated-time-box" class="time-info" style="display:none;">완료 예정: <span id="time-text"></span></div>
-            <p id="guide-msg">사장님이 확인 중입니다.</p>
-            <button onclick="finishMyOrder()" id="btn-new-order" style="display:none; width:100%; padding:10px; margin-top:20px;">새로 주문하기</button>
+            <p id="guide-msg" style="margin-top: 20px; color: #444;">사장님이 주문을 확인하고 있습니다.</p>
+            <button onclick="finishMyOrder()" id="btn-new-order" style="display:none; width:100%; padding:15px; background:#1a237e; color:white; border:none; border-radius:8px; font-weight:bold; margin-top:20px;">새로 주문하기</button>
         </div>
     </div>
 
@@ -69,6 +70,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getDatabase, ref, push, set, onValue, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
+        // 새로운 파이어베이스 설정값 적용
         const firebaseConfig = {
             apiKey: "AIzaSyANZE7u5itsw0K7dXvxVdZyhKu-JydQqY",
             authDomain: "kin260415.firebaseapp.com",
@@ -82,7 +84,8 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
-        // 전역 함수 노출
+        document.getElementById('today-date').innerText = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+
         window.changeQty = (btn, change) => {
             const display = btn.parentElement.querySelector('.qty-display');
             let qty = parseInt(display.innerText) + change;
@@ -102,7 +105,7 @@
         window.placeOrder = async () => {
             const name = document.getElementById("user-name").value.trim();
             const phone = document.getElementById("user-phone").value.trim();
-            if(!name || !phone) return alert("정보를 입력해주세요.");
+            if(!name || !phone) return alert("이름과 번호를 입력해주세요.");
 
             let menu = [];
             document.querySelectorAll('.menu-item').forEach(item => {
@@ -111,7 +114,6 @@
             });
             if(menu.length === 0) return alert("메뉴를 선택해주세요.");
 
-            // 번호표 생성
             const counterRef = ref(db, 'counter');
             const counterSnap = await get(counterRef);
             let count = (counterSnap.val() || 0) + 1;
@@ -128,13 +130,11 @@
 
             const newOrderRef = push(ref(db, 'orders'));
             await set(newOrderRef, orderData);
-            
-            localStorage.setItem("my_order_key", newOrderRef.key);
+            localStorage.setItem("my_active_order_key", newOrderRef.key);
             location.reload();
         };
 
-        // 실시간 상태 감지
-        const myKey = localStorage.getItem("my_order_key");
+        const myKey = localStorage.getItem("my_active_order_key");
         if(myKey) {
             onValue(ref(db, `orders/${myKey}`), (snapshot) => {
                 const data = snapshot.val();
@@ -142,21 +142,28 @@
                     document.getElementById("order-form-area").style.display = "none";
                     document.getElementById("my-status-area").style.display = "block";
                     document.getElementById("my-order-num").innerText = "No. " + data.orderNumber;
-                    document.getElementById("status-badge").innerText = data.status;
-                    if(data.completeTime) {
-                        document.getElementById("estimated-time-box").style.display = "block";
-                        document.getElementById("time-text").innerText = data.completeTime;
-                    }
-                    if(data.status === "조리 완료") {
+                    
+                    const badge = document.getElementById("status-badge");
+                    badge.innerText = data.status;
+                    
+                    if(data.status === "조리 중") {
+                        badge.style.background = "#ffc107";
+                        if(data.completeTime) {
+                            document.getElementById("estimated-time-box").style.display = "block";
+                            document.getElementById("time-text").innerText = data.completeTime;
+                        }
+                    } else if(data.status === "조리 완료") {
+                        badge.style.background = "#28a745";
+                        badge.style.color = "white";
                         document.getElementById("btn-new-order").style.display = "block";
-                        document.getElementById("guide-msg").innerText = "음식이 준비되었습니다! 픽업해주세요.";
+                        document.getElementById("guide-msg").innerText = "주문하신 메뉴가 준비되었습니다!";
                     }
                 }
             });
         }
 
         window.finishMyOrder = () => {
-            localStorage.removeItem("my_order_key");
+            localStorage.removeItem("my_active_order_key");
             location.reload();
         };
     </script>
