@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>KIN COFFEE - 주문하기</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: "Malgun Gothic", sans-serif; padding: 20px; max-width: 400px; margin: 0 auto; background: #f5f5f5; }
+        .header { text-align: center; margin-bottom: 20px; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .header h2 { margin: 0; color: #1a237e; font-size: 28px; letter-spacing: 1px; font-weight: 900; }
+        .input-card { background: white; padding: 20px; border-radius: 10px; border: 1px solid #ddd; margin-bottom: 15px; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; }
+        .input-group input { width: 90%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; display: block; }
+        .menu-category { color: #1a237e; border-bottom: 2px solid #1a237e; padding-bottom: 5px; margin-top: 25px; margin-bottom: 10px; font-size: 18px; font-weight: bold; }
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .qty-control { display: flex; align-items: center; gap: 8px; background: #f8f9fa; padding: 4px; border-radius: 20px; border: 1px solid #ddd; }
+        .btn-qty { width: 28px; height: 28px; border: none; background: white; border-radius: 50%; font-weight: bold; color: #1a237e; cursor: pointer; }
+        .total-area { text-align: right; font-size: 18px; font-weight: bold; margin-top: 20px; border-top: 2px solid #333; padding-top: 15px; }
+        .total-price { color: #d63384; font-size: 24px; }
+        .btn-order { padding: 15px; background-color: #1a237e; color: white; border: none; border-radius: 8px; cursor: pointer; width: 100%; font-size: 18px; font-weight: bold; }
+        #my-status-area { display: none; }
+        .status-card { background: white; padding: 30px 20px; border-radius: 15px; text-align: center; border: 2px solid #1a237e; }
+        .status-badge { display: inline-block; padding: 6px 15px; border-radius: 20px; background: #eee; font-weight: bold; margin-bottom: 15px; }
+        .order-number { font-size: 40px; font-weight: bold; color: #333; }
+        .time-info { color: #d63384; font-size: 22px; font-weight: bold; margin-top: 15px; background: #fff0f6; padding: 10px; border-radius: 8px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>KIN COFFEE</h2>
+        <div id="today-date"></div>
+    </div>
+    
+    <div id="order-form-area">
+        <div class="input-card">
+            <div class="input-group"><label>이름</label><input type="text" id="user-name" placeholder="주문자 성함"></div>
+            <div class="input-group"><label>휴대폰 번호</label><input type="tel" id="user-phone" placeholder="010-0000-0000"></div>
+            <div class="input-group"><label>요청사항</label><input type="text" id="user-request" placeholder="예: 얼음 적게"></div>
+        </div>
+
+        <div class="input-card">
+            <h3 class="menu-category">COFFEE</h3>
+            <div class="menu-item" data-name="아메리카노(ICE)" data-price="2000">
+                <span>아메리카노 (ICE) - 2,000원</span>
+                <div class="qty-control">
+                    <button class="btn-qty" onclick="changeQty(this, -1)">-</button>
+                    <span class="qty-display">0</span>
+                    <button class="btn-qty" onclick="changeQty(this, 1)">+</button>
+                </div>
+            </div>
+            <div class="total-area">총 결제금액: <span class="total-price" id="total-price">0</span>원</div>
+        </div>
+        <button class="btn-order" onclick="placeOrder()">주문하기</button>
+    </div>
+
+    <div id="my-status-area">
+        <div class="status-card">
+            <div class="status-badge" id="status-badge">접수 대기 중</div>
+            <div>내 대기번호</div>
+            <div class="order-number" id="my-order-num">--</div>
+            <div id="estimated-time-box" class="time-info" style="display:none;">완료 예정: <span id="time-text"></span></div>
+            <p id="guide-msg">사장님이 확인 중입니다.</p>
+            <button onclick="finishMyOrder()" id="btn-new-order" style="display:none; width:100%; padding:10px; margin-top:20px;">새로 주문하기</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, push, set, onValue, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyANZE7u5itsw0K7dXvxVdZyhKu-JydQqY",
+            authDomain: "kin260415.firebaseapp.com",
+            databaseURL: "https://kin260415-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "kin260415",
+            storageBucket: "kin260415.firebasestorage.app",
+            messagingSenderId: "652859634147",
+            appId: "1:652859634147:web:c5d880d1263d1d481b70d6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // 전역 함수 노출
+        window.changeQty = (btn, change) => {
+            const display = btn.parentElement.querySelector('.qty-display');
+            let qty = parseInt(display.innerText) + change;
+            if (qty < 0) qty = 0;
+            display.innerText = qty;
+            updateTotal();
+        };
+
+        const updateTotal = () => {
+            let total = 0;
+            document.querySelectorAll('.menu-item').forEach(item => {
+                total += parseInt(item.dataset.price) * parseInt(item.querySelector('.qty-display').innerText);
+            });
+            document.getElementById('total-price').innerText = total.toLocaleString();
+        };
+
+        window.placeOrder = async () => {
+            const name = document.getElementById("user-name").value.trim();
+            const phone = document.getElementById("user-phone").value.trim();
+            if(!name || !phone) return alert("정보를 입력해주세요.");
+
+            let menu = [];
+            document.querySelectorAll('.menu-item').forEach(item => {
+                const qty = parseInt(item.querySelector('.qty-display').innerText);
+                if(qty > 0) menu.push(`${item.dataset.name} ${qty}개`);
+            });
+            if(menu.length === 0) return alert("메뉴를 선택해주세요.");
+
+            // 번호표 생성
+            const counterRef = ref(db, 'counter');
+            const counterSnap = await get(counterRef);
+            let count = (counterSnap.val() || 0) + 1;
+            await set(counterRef, count);
+
+            const orderData = {
+                orderNumber: count,
+                name, phone,
+                menu: menu.join(", "),
+                request: document.getElementById("user-request").value || "없음",
+                status: "접수 대기",
+                timestamp: new Date().toLocaleTimeString()
+            };
+
+            const newOrderRef = push(ref(db, 'orders'));
+            await set(newOrderRef, orderData);
+            
+            localStorage.setItem("my_order_key", newOrderRef.key);
+            location.reload();
+        };
+
+        // 실시간 상태 감지
+        const myKey = localStorage.getItem("my_order_key");
+        if(myKey) {
+            onValue(ref(db, `orders/${myKey}`), (snapshot) => {
+                const data = snapshot.val();
+                if(data) {
+                    document.getElementById("order-form-area").style.display = "none";
+                    document.getElementById("my-status-area").style.display = "block";
+                    document.getElementById("my-order-num").innerText = "No. " + data.orderNumber;
+                    document.getElementById("status-badge").innerText = data.status;
+                    if(data.completeTime) {
+                        document.getElementById("estimated-time-box").style.display = "block";
+                        document.getElementById("time-text").innerText = data.completeTime;
+                    }
+                    if(data.status === "조리 완료") {
+                        document.getElementById("btn-new-order").style.display = "block";
+                        document.getElementById("guide-msg").innerText = "음식이 준비되었습니다! 픽업해주세요.";
+                    }
+                }
+            });
+        }
+
+        window.finishMyOrder = () => {
+            localStorage.removeItem("my_order_key");
+            location.reload();
+        };
+    </script>
+</body>
+</html>
