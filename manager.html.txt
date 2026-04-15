@@ -1,28 +1,34 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
     <title>카페 관리자 (사장님)</title>
     <style>
         body { font-family: sans-serif; padding: 20px; background: #e9ecef; }
-        .order-card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 15px; border-left: 10px solid #ccc; }
+        .order-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .order-card { background: white; padding: 20px; border-radius: 12px; border-left: 10px solid #ccc; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         .waiting { border-left-color: #ffc107; }
         .cooking { border-left-color: #007bff; }
-        .done { border-left-color: #28a745; opacity: 0.6; }
-        button { padding: 10px; margin: 5px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; }
+        .done { border-left-color: #28a745; opacity: 0.7; }
+        .btn { padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-right: 5px; }
         .btn-accept { background: #007bff; color: white; }
         .btn-done { background: #28a745; color: white; }
-        .btn-clear { background: #dc3545; color: white; float: right; }
+        .btn-reset { background: #dc3545; color: white; float: right; }
+        .time-input { width: 50px; padding: 5px; margin-right: 5px; }
     </style>
 </head>
 <body>
-    <h2>주문 관리 모니터 <button class="btn-clear" onclick="resetAll()">오늘 마감(전체삭제)</button></h2>
-    <div id="order-list"></div>
+    <div style="overflow: hidden; margin-bottom: 20px;">
+        <h2 style="float: left;">실시간 주문 관리</h2>
+        <button class="btn btn-reset" onclick="resetAll()">전체 초기화 (마감)</button>
+    </div>
+    <div id="order-list" class="order-container">주문을 불러오는 중...</div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getDatabase, ref, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
+        // 새로운 파이어베이스 설정값 적용
         const firebaseConfig = {
             apiKey: "AIzaSyANZE7u5itsw0K7dXvxVdZyhKu-JydQqY",
             authDomain: "kin260415.firebaseapp.com",
@@ -38,38 +44,49 @@
             const list = document.getElementById("order-list");
             list.innerHTML = "";
             const data = snapshot.val();
-            if(!data) return list.innerHTML = "주문이 없습니다.";
+            if(!data) {
+                list.innerHTML = "<h3>현재 주문이 없습니다.</h3>";
+                return;
+            }
 
-            Object.keys(data).forEach(key => {
+            Object.keys(data).sort((a,b) => data[b].orderNumber - data[a].orderNumber).forEach(key => {
                 const order = data[key];
                 const div = document.createElement("div");
                 div.className = `order-card ${order.status === '접수 대기' ? 'waiting' : order.status === '조리 중' ? 'cooking' : 'done'}`;
+                
                 div.innerHTML = `
-                    <h3>No. ${order.orderNumber} (${order.name})</h3>
+                    <h3>No. ${order.orderNumber} - ${order.name}</h3>
                     <p><b>메뉴:</b> ${order.menu}</p>
                     <p><b>요청:</b> ${order.request}</p>
+                    <p><small>${order.timestamp}</small></p>
+                    <hr>
                     <div>
-                        ${order.status === '접수 대기' ? `<button class="btn-accept" onclick="updateOrder('${key}', '조리 중')">접수하기 (10분)</button>` : ''}
-                        ${order.status === '조리 중' ? `<button class="btn-done" onclick="updateOrder('${key}', '조리 완료')">조리 완료</button>` : ''}
-                        <span>상태: ${order.status}</span>
+                        ${order.status === '접수 대기' ? `
+                            <input type="number" id="time-${key}" class="time-input" value="10">분 후 완료
+                            <button class="btn btn-accept" onclick="updateStatus('${key}', '조리 중')">접수</button>
+                        ` : ''}
+                        ${order.status === '조리 중' ? `
+                            <button class="btn btn-done" onclick="updateStatus('${key}', '조리 완료')">조리 완료</button>
+                        ` : ''}
+                        <b>상태: ${order.status}</b>
                     </div>
                 `;
                 list.appendChild(div);
             });
         });
 
-        window.updateOrder = (key, status) => {
+        window.updateStatus = (key, status) => {
             const updates = { [`orders/${key}/status`]: status };
             if(status === '조리 중') {
-                const now = new Date();
-                now.setMinutes(now.getMinutes() + 10);
-                updates[`orders/${key}/completeTime`] = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                const mins = parseInt(document.getElementById(`time-${key}`).value) || 10;
+                const finish = new Date(Date.now() + mins * 60000);
+                updates[`orders/${key}/completeTime`] = finish.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             }
             update(ref(db), updates);
         };
 
         window.resetAll = () => {
-            if(confirm("모든 데이터를 삭제하시겠습니까?")) {
+            if(confirm("모든 주문 내역을 삭제할까요?")) {
                 remove(ref(db, 'orders'));
                 remove(ref(db, 'counter'));
             }
